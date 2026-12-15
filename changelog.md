@@ -1,6 +1,9 @@
 # Changes per release
 
 ## Major version 2
+### Unreleased:
+- Upgraded `robrichards/xmlseclibs` to 4.0.2 or newer within the 4.x series. Applications that constrain xmlseclibs to 3.x must update that constraint before upgrading the SDK. Webhook signature tests now use the enveloped-signature transform and verify rejection of a wrong signing key.
+
 ### 2.7.3:
 - Added itsme (`BMIDBEBB`) to the iDIN bank list.
 
