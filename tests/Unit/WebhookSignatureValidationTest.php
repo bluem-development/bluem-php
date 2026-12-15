@@ -198,7 +198,9 @@ class WebhookSignatureValidationTest extends TestCase
         $doc->loadXML($signedXml);
 
         $signatureValue = $doc->getElementsByTagName('SignatureValue')->item(0);
-        $signatureValue->nodeValue = 'A' . substr($signatureValue->nodeValue, 1);
+        $encodedSignature = $signatureValue->nodeValue;
+        $replacement = $encodedSignature[0] === 'A' ? 'B' : 'A';
+        $signatureValue->nodeValue = $replacement . substr($encodedSignature, 1);
 
         return $doc->saveXML();
     }

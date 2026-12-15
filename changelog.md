@@ -1,7 +1,7 @@
 # Changes per release
 
 ## Major version 2
-### Unreleased:
+### 2.7.4:
 - Upgraded `robrichards/xmlseclibs` to 4.0.2 or newer within the 4.x series. Applications that constrain xmlseclibs to 3.x must update that constraint before upgrading the SDK. Webhook signature tests now use the enveloped-signature transform and verify rejection of a wrong signing key.
 
 ### 2.7.3:
