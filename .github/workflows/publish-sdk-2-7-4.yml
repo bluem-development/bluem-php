@@ -1,0 +1,37 @@
+name: Publish Bluem PHP 2.7.4
+on:
+  push:
+    branches: ['release/publish-sdk-2.7.4']
+    paths: ['.github/workflows/publish-sdk-2-7-4.yml']
+permissions:
+  contents: write
+concurrency: publish-bluem-sdk-274
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: bluem-development/bluem-php
+    steps:
+      - name: Publish annotated tag and stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          target='9c270470aa70db86a3cabed230cc8f931b4094a1'
+          tag='2.7.4'
+          repo="$GH_REPO"
+          master="$(gh api "repos/$repo/commits/master" --jq .sha)"
+          test "$master" = "$target"
+          test "$(gh api "repos/$repo/contents/composer.json?ref=$target" --jq .content | base64 -d | jq -r .version)" = "$tag"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            if ! gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then
+              tag_object="$(gh api --method POST "repos/$repo/git/tags" -f tag="$tag" -f message="Release $tag" -f object="$target" -f type=commit --jq .sha)"
+              gh api --method POST "repos/$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$tag_object" >/dev/null
+            fi
+            ref="$(gh api "repos/$repo/git/ref/tags/$tag")"
+            test "$(jq -r .object.type <<<"$ref")" = tag
+            test "$(gh api "repos/$repo/git/tags/$(jq -r .object.sha <<<"$ref")" --jq .object.sha)" = "$target"
+            gh release create "$tag" --verify-tag --title "Bluem PHP $tag" --notes 'Security update: the SDK now requires xmlseclibs 4.0.2 or newer in the 4.x series. Applications that constrain xmlseclibs to 3.x must update that constraint before upgrading. The SDK webhook API is unchanged. Credits to @johanib for the webhook tests carried forward in #128.'
+          fi
+          gh release view "$tag" --json url,isDraft,isPrerelease
