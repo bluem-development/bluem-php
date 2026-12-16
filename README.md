@@ -699,9 +699,7 @@ $statusResponse = $bluem->IdentityStatus(
 
 ```
 
-Now, based on the response, you can act:
-
-The [iDIN response schema](validation/EIdentity.xsd) lists `New` and `Failure` as valid values returned by `GetStatusCode()`. Neither status confirms the customer's identity. The schema does not specify when these statuses are returned, why a request failed, or whether the same request can be retried.
+Use the returned status to decide how to handle the callback. The [iDIN response schema](validation/EIdentity.xsd) lists `New` and `Failure` as valid values returned by `GetStatusCode()`. Neither status confirms the customer's identity. The schema does not specify when these statuses are returned, why a request failed, or whether the same request can be retried.
 
 ```php
 if ($statusResponse->ReceivedResponse()) {
