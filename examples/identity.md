@@ -70,6 +70,8 @@ if ($response->ReceivedResponse()) {
 
 The identity callback can be implemented as follows
 
+The [iDIN response schema](../validation/EIdentity.xsd) lists `New` and `Failure` as valid values returned by `GetStatusCode()`. Neither status confirms the customer's identity. The schema does not specify when these statuses are returned, why a request failed, or whether the same request can be retried.
+
 ```php
 $bluem_object = new Bluem(...);
 
@@ -132,6 +134,9 @@ if (!isset($_GET['action']) || $_GET['action'] !== "callback") {
 
 
                 break;
+            case 'New':
+                // Leave the identity unverified; a later status check may report a different result.
+                break;
             case 'Processing':
             case 'Pending':
                 // do something when the request is still processing (for example tell the user to come back later to this page)
@@ -141,6 +146,9 @@ if (!isset($_GET['action']) || $_GET['action'] !== "callback") {
                 break;
             case 'Open':
                 // do something when the request has not yet been completed by the user, redirecting to the transactionURL again
+                break;
+            case 'Failure':
+                // Keep the identity unverified and show a generic failure message.
                 break;
             case 'Expired':
                 // do something when the request has expired
