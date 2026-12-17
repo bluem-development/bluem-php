@@ -16,11 +16,15 @@ updates:
         update-types:
           - minor
           - patch
-      composer-minor-and-patch:
-        patterns:
-          - "*"
+      composer-runtime:
+        dependency-type: production
         exclude-patterns:
           - php
+        update-types:
+          - minor
+          - patch
+      composer-development:
+        dependency-type: development
         update-types:
           - minor
           - patch
@@ -28,3 +32,15 @@ updates:
       - dependency-name: php
         versions:
           - "<8.3"
+
+  - package-ecosystem: "github-actions"
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+    groups:
+      github-actions-minor-and-patch:
+        update-types:
+          - minor
+          - patch
