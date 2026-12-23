@@ -1,6 +1,11 @@
 # Changes per release
 
 ## Major version 2
+### 2.7.5:
+- Security: updated `phpseclib/phpseclib` to 3.0.60 and reject earlier versions when resolving SDK dependencies. `robrichards/xmlseclibs` remains on the 4.x series; the webhook API is unchanged.
+- Updated development-only `vlucas/phpdotenv` and its required dependencies to resolve security advisories.
+- Documented `New` and `Failure` iDIN identity statuses.
+
 ### 2.7.4:
 - Upgraded `robrichards/xmlseclibs` to 4.0.2 or newer within the 4.x series. Applications that constrain xmlseclibs to 3.x must update that constraint before upgrading the SDK. Webhook signature tests now use the enveloped-signature transform and verify rejection of a wrong signing key.
 
