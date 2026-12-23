@@ -40,6 +40,9 @@
         "ext-openssl": "*",
         "robrichards/xmlseclibs": "^4.0.2"
     },
+    "conflict": {
+        "phpseclib/phpseclib": "<3.0.60"
+    },
     "autoload": {
         "psr-4": {
             "Bluem\\BluemPHP\\": "src/",
