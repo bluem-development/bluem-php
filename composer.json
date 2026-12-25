@@ -38,7 +38,7 @@
         "ext-curl": "*",
         "ext-json": "*",
         "ext-openssl": "*",
-        "robrichards/xmlseclibs": "^4.0.2"
+        "robrichards/xmlseclibs": "^5.0.2"
     },
     "conflict": {
         "phpseclib/phpseclib": "<3.0.60"
