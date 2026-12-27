@@ -1,0 +1,39 @@
+name: Prepare Bluem PHP 2.7.6 release metadata
+on:
+  push:
+    branches:
+      - temp/release-2.7.6-validation
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, dom, libxml, openssl, curl, simplexml
+          coverage: none
+      - name: Refresh Composer root version and lock hash only
+        run: |
+          sed -i 's/"version": "2.7.5"/"version": "2.7.6"/' composer.json
+          composer update --lock --no-install --no-interaction
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist
+          composer check-platform-reqs
+          composer audit --locked --no-interaction
+          composer audit --locked --no-dev --no-interaction
+          git diff --check
+      - name: Print generated manifests
+        run: |
+          echo BLUEM_RELEASE_JSON_BEGIN
+          cat composer.json
+          echo BLUEM_RELEASE_JSON_END
+          echo BLUEM_RELEASE_LOCK_BEGIN
+          cat composer.lock
+          echo BLUEM_RELEASE_LOCK_END
+      - name: Verify unit suite
+        run: |
+          make lint
+          make test_unit
