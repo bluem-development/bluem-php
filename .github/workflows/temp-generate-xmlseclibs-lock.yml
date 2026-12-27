@@ -1,0 +1,35 @@
+name: Generate xmlseclibs 5.0.3 lock
+on:
+  push:
+    branches:
+      - temp/generate-xmlseclibs-5-0-3-lock
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, dom, libxml, openssl, curl, simplexml
+          coverage: none
+      - name: Generate narrow composer lock
+        run: |
+          composer require 'robrichards/xmlseclibs:^5.0.3' --no-update --no-interaction
+          composer update robrichards/xmlseclibs --with-dependencies --no-interaction --prefer-dist
+          composer validate --no-check-publish
+          composer check-platform-reqs
+          composer audit --locked --no-interaction
+          composer audit --locked --no-dev --no-interaction
+      - name: Print generated manifests
+        run: |
+          echo BLUEM_COMPOSER_JSON_BEGIN
+          cat composer.json
+          echo BLUEM_COMPOSER_JSON_END
+          echo BLUEM_COMPOSER_LOCK_BEGIN
+          cat composer.lock
+          echo BLUEM_COMPOSER_LOCK_END
+      - name: Run existing webhook regression tests
+        run: vendor/bin/phpunit tests/Unit/WebhookSignatureValidationTest.php --testdox --display-errors --display-warnings --display-deprecations
