@@ -1,6 +1,11 @@
 # Changes per release
 
 ## Major version 2
+### 2.7.6:
+- Security: require `robrichards/xmlseclibs` 5.0.3 or newer within the 5.x series, replacing unsupported 4.x and addressing GHSA-c6f7-963g-57x7 and the empty-HMAC-key issue. `phpseclib/phpseclib` remains at 3.0.60 or newer. The SDK's public webhook API and PHP >=8.3 requirement are unchanged; applications that constrain xmlseclibs to 4.x must update that constraint.
+- PHP 8.5 compatibility: removed deprecated, redundant `curl_close()` calls in the HTTP transport and IPAPI extension, without changing request or response handling.
+- Extended regression coverage for malformed signatures, untrusted embedded certificates, successful cURL responses and transport failures without deprecations. Verified synthetic RSA-SHA256/512 signatures generated with xmlseclibs 4.0.2 against 5.0.3 and rejection of tampered variants.
+
 ### 2.7.5:
 - Security: updated `phpseclib/phpseclib` to 3.0.60 and reject earlier versions when resolving SDK dependencies. `robrichards/xmlseclibs` remains on the 4.x series; the webhook API is unchanged.
 - Updated development-only `vlucas/phpdotenv` and its required dependencies to resolve security advisories.
