@@ -113,6 +113,42 @@ class WebhookSignatureValidationTest extends TestCase
         $this->assertStringContainsString('Invalid signature', $validator->errorMessage());
     }
 
+    public function testMalformedSignatureValueFailsWithoutEscapingException(): void
+    {
+        $validator = $this->createValidator();
+        $doc = new DOMDocument();
+        $doc->loadXML($this->createSignedXml(XMLSecurityKey::RSA_SHA256, XMLSecurityDSig::SHA256));
+        $doc->getElementsByTagName('SignatureValue')->item(0)->nodeValue = 'not-valid-base64!';
+
+        $validator->validate($doc->saveXML());
+
+        $this->assertFalse($validator::$isValid);
+    }
+
+    public function testEmbeddedCertificateCannotReplacePinnedCertificate(): void
+    {
+        $validator = $this->createValidator();
+        $otherKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        $this->assertNotFalse($otherKey);
+        $this->assertTrue(openssl_pkey_export($otherKey, $otherKeyPem));
+        $this->assertNotFalse(file_put_contents($this->privateKeyFilePath, $otherKeyPem));
+
+        $csr = openssl_csr_new(['commonName' => 'untrusted-webhook.test'], $otherKey);
+        $this->assertNotFalse($csr);
+        $otherCertificate = openssl_csr_sign($csr, null, $otherKey, 1);
+        $this->assertNotFalse($otherCertificate);
+        $this->assertTrue(openssl_x509_export($otherCertificate, $otherCertificatePem));
+
+        $validator->validate($this->createSignedXml(
+            XMLSecurityKey::RSA_SHA256,
+            XMLSecurityDSig::SHA256,
+            $otherCertificatePem
+        ));
+
+        $this->assertFalse($validator::$isValid);
+        $this->assertStringContainsString('Invalid signature', $validator->errorMessage());
+    }
+
     public function testTestAndAcceptanceEnvironmentsUse2026CertificateFromAnnouncedCutover(): void
     {
         $this->assertSame(
@@ -169,8 +205,11 @@ class WebhookSignatureValidationTest extends TestCase
         $this->assertNotFalse(file_put_contents($this->certificateFilePath, $certificatePem));
     }
 
-    private function createSignedXml(string $signatureAlgorithm, string $digestAlgorithm): string
-    {
+    private function createSignedXml(
+        string $signatureAlgorithm,
+        string $digestAlgorithm,
+        ?string $embeddedCertificate = null
+    ): string {
         $doc = new DOMDocument('1.0', 'UTF-8');
         $doc->loadXML('<Envelope><Payload><Status>valid</Status></Payload></Envelope>');
 
@@ -187,6 +226,9 @@ class WebhookSignatureValidationTest extends TestCase
         $privateKey->loadKey($this->privateKeyFilePath, true);
 
         $signature->sign($privateKey);
+        if ($embeddedCertificate !== null) {
+            $signature->add509Cert($embeddedCertificate);
+        }
         $signature->appendSignature($doc->documentElement);
 
         return $doc->saveXML();
@@ -254,11 +296,9 @@ class WebhookSignatureValidationTest extends TestCase
     private function resetWebhookValidatorState(): void
     {
         $isValid = new ReflectionProperty(WebhookValidator::class, 'isValid');
-        $isValid->setAccessible(true);
         $isValid->setValue(null, true);
 
         $errors = new ReflectionProperty(WebhookValidator::class, 'errors');
-        $errors->setAccessible(true);
         $errors->setValue(null, []);
     }
 }
