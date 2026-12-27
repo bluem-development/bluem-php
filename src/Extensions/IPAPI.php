@@ -73,7 +73,6 @@ class IPAPI
 
         // Store the data:
         $json = curl_exec($ch);
-        curl_close($ch);
 
         // Decode JSON response:
         try {

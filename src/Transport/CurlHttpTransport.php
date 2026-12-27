@@ -31,8 +31,6 @@ final class CurlHttpTransport implements HttpTransportInterface
         $statusCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $errorMessage = curl_error($curl);
 
-        curl_close($curl);
-
         if ($response === false) {
             $message = $errorMessage !== '' ? $errorMessage : 'Unknown cURL error';
             throw new RuntimeException($message);
