@@ -176,7 +176,8 @@ class Webhook implements WebhookInterface
     // general, shared attributes
     public function getEntranceCode(): ?string
     {
-        return $this->getPayload()->attributes()->entranceCode . '' ?? null;
+        $update = $this->xmlObject->{$this->xmlInterface}->{$this->xmlPayloadKey};
+        return (string) $update['entranceCode'];
     }
 
     // Different attributes for different services
@@ -328,7 +329,10 @@ class Webhook implements WebhookInterface
 
     public function getAcceptanceReportArray(): array
     {
-        $report = $this->getPayload()->AcceptanceReport;
+        $report = $this->getPayload()->AcceptanceReport ?? null;
+        if ($report === null) {
+            return [];
+        }
         return [
             'DateTime' => $report->DateTime . "",
             'ValidationReference' => $report->ValidationReference . "",
@@ -337,6 +341,7 @@ class Webhook implements WebhookInterface
             'MandateRequestType' => $report->MandateRequestType . "",
             'ServiceLevelCode' => $report->ServiceLevelCode . "",
             'LocalInstrumentCode' => $report->LocalInstrumentCode . "",
+            'MaxAmount' => (string) $report->MaxAmount,
             'SequenceType' => $report->SequenceType . "",
             'MandateReason' => $report->MandateReason . "",
             'CreditorID' => $report->CreditorID . "",

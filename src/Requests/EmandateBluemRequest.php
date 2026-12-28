@@ -168,19 +168,12 @@ class EmandateBluemRequest extends BluemRequest
             return '';
         }
 
-        if (empty($this->context->getPaymentDetail('BIC'))) {
-            if (!empty($this->debtorWallet)) {
-                $bic = $this->debtorWallet;
-            } else {
-                $bic = '';
-            }
-        } else {
-            $bic = $this->context->getPaymentDetail('BIC');
-        }
-
+        // Legacy callers may set either property without using selectDebtorWallet().
+        $bic = $this->context->getPaymentDetail('BIC') ?: $this->debtorWallet;
         if (empty($bic)) {
             return '';
         }
+        $this->validateMandateBic($bic);
 
         $res = PHP_EOL . "<DebtorWallet>" . PHP_EOL;
         $res .= sprintf('<%s>', $this->context->debtorWalletElementName);
@@ -201,11 +194,14 @@ class EmandateBluemRequest extends BluemRequest
     #[\Override]
     public function selectDebtorWallet($BIC)
     {
+        $this->validateMandateBic($BIC);
+        $this->debtorWallet = $BIC;
+    }
 
-        if (! in_array($BIC, $this->context->getBICCodes())) {
+    private function validateMandateBic(mixed $bic): void
+    {
+        if (! in_array($bic, $this->context->getBICCodes(), true)) {
             throw new Exception("Invalid BIC code given, should be a valid BIC of a supported bank.");
         }
-
-        $this->debtorWallet = $BIC;
     }
 }
