@@ -1,6 +1,10 @@
 # Changes per release
 
 ## Major version 2
+### 2.7.8:
+- Include an explicitly selected iDIN bank or itsme (`BMIDBEBB`) in identity requests. Validate the BIC when building XML and place the wallet after any additional debtor data as required by EIdentity.xsd. Requests without a selection still omit the wallet.
+- Honor the configured `minAge` when generating an identity age check. The default remains 18. Configured values must be between 1 and 99.
+
 ### 2.7.7:
 - Validate the selected bank BIC when generating eMandate XML, including direct wallet and payment detail overrides. This prevents CORE-only Green Mandate BICs from being used for B2B mandates. Bank preselection remains optional.
 - Read the webhook entrance code from the update element and include `MaxAmount` in mandate acceptance reports. Return an empty array when the report is absent.
