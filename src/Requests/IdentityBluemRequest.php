@@ -158,8 +158,8 @@ class IdentityBluemRequest extends BluemRequest
                 <Description>' . $this->description . '</Description>
                 <DebtorReference>' . $this->debtorReference . '</DebtorReference>
                 <DebtorReturnURL automaticRedirect="1">' . $this->debtorReturnURL . '</DebtorReturnURL>' .
-                    $this->XmlWrapDebtorWalletForPaymentMethod() .
-                    $this->XmlWrapDebtorAdditionalData(),
+                    $this->XmlWrapDebtorAdditionalData() .
+                    $this->XmlWrapDebtorWalletForPaymentMethod(),
                 [
                     'sendOption' => "none",
                     'language'   => "nl",

@@ -95,6 +95,7 @@ XML
         );
         self::assertStringNotContainsString('DebtorWallet', $request->XmlString());
         foreach (['BMIDBEBB', 'INGBNL2A'] as $bic) {
+            $request->addAdditionalData('CustomerName', 'Example');
             $request->selectDebtorWallet($bic);
             $xml = new \DOMDocument();
             self::assertTrue($xml->loadXML($request->XmlString()));
