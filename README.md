@@ -848,7 +848,12 @@ The current 2026 certificate is available as `keys/webhook_bluem_nl_20260716.pem
 The eMandate API is unchanged. When a CORE mandate is preselected with one of
 the Green Mandate BICs below, Bluem directs the debtor to the Green Mandate
 flow. Selecting `ABNANL2A` continues to use the existing e-Mandate flow.
-Green Mandate is not available for B2B mandates yet.
+For hosted bank selection, omit `selectDebtorWallet()`. The request then omits
+`DebtorWallet` and Bluem handles bank selection and routing according to the
+merchant's setup. No separate Green Mandate endpoint or flag is needed.
+The SDK only lists and accepts Green Mandate selections for CORE. Use
+`Other bank` for the English label of `OTHERBANK` (the SDK label is Dutch).
+Use the returned acceptance report for the debtor's actual bank.
 
 - ABN AMRO  <BR> BIC: `ABNANL2A`
 - ASN Bank  <BR> BIC: `ASNBNL21`

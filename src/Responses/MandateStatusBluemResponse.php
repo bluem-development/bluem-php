@@ -12,7 +12,7 @@ namespace Bluem\BluemPHP\Responses;
 use Bluem\BluemPHP\Helpers\BluemCurrency;
 use Bluem\BluemPHP\Helpers\BluemMaxAmount;
 use Exception;
-use SebastianBergmann\Template\RuntimeException;
+use RuntimeException;
 use SimpleXMLElement;
 
 class MandateStatusBluemResponse extends StatusBluemResponse

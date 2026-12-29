@@ -6,9 +6,42 @@ namespace Bluem\BluemPHP\Tests\Unit;
 
 use Bluem\BluemPHP\Responses\MandateStatusBluemResponse;
 use Bluem\BluemPHP\Responses\MandateTransactionBluemResponse;
+use Bluem\BluemPHP\Webhook;
 
 final class MandateResponseTest extends ResponseTestCase
 {
+    public function testMissingReportRaisesRuntimeExceptionWithoutDevDependencies(): void
+    {
+        $response = new MandateStatusBluemResponse(
+            '<EMandateInterface><EMandateStatusUpdate><EMandateStatus><Status>Open</Status>'
+            . '</EMandateStatus></EMandateStatusUpdate></EMandateInterface>'
+        );
+        $this->expectException(\RuntimeException::class);
+        $response->GetMaximumAmount();
+    }
+
+    public function testMandateWebhookReadsUpdateAttributesAndOptionalAmount(): void
+    {
+        // Exercise the accessors on the parsed payload. Signature tests cover the envelope separately.
+        $class = new \ReflectionClass(Webhook::class);
+        $hook = $class->newInstanceWithoutConstructor();
+        $hook->xmlObject = new \SimpleXMLElement(
+            '<Envelope><EMandateInterface><EMandateStatusUpdate entranceCode="entry">'
+            . '<EMandateStatus><MandateID>41</MandateID><Status>New</Status></EMandateStatus>'
+            . '</EMandateStatusUpdate></EMandateInterface></Envelope>'
+        );
+        $class->getMethod('setServiceInterface')->invoke($hook);
+        self::assertSame('entry', $hook->getEntranceCode());
+        self::assertSame([], $hook->getAcceptanceReportArray());
+
+        $status = $hook->xmlObject->EMandateInterface->EMandateStatusUpdate->EMandateStatus;
+        $status->Status = 'Success';
+        $status->AcceptanceReport->DebtorBankID = 'BUNQNL2A';
+        $status->AcceptanceReport->MaxAmount = '42.00';
+        self::assertSame('42.00', $hook->getAcceptanceReportArray()['MaxAmount']);
+        self::assertSame('BUNQNL2A', $hook->getAcceptanceReportArray()['DebtorBankID']);
+    }
+
     public function testMandateTransactionResponseReadsTransactionData(): void
     {
         $xml = <<<'XML'
