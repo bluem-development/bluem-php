@@ -17,9 +17,10 @@ final class CurlHandleLifecycleTest extends TestCase
 
     protected function setUp(): void
     {
-        $fixture = tempnam(sys_get_temp_dir(), 'bluem-curl-');
-        self::assertNotFalse($fixture);
-        $this->fixture = $fixture;
+        $directory = sys_get_temp_dir() . '/bluem-curl-' . bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($directory, 0700));
+        $this->fixture = $directory . '/192.0.2.1';
+        touch($this->fixture);
 
         // A PHP 8.5 deprecation must fail the test, not just appear in PHPUnit's output.
         set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
@@ -31,6 +32,7 @@ final class CurlHandleLifecycleTest extends TestCase
     {
         restore_error_handler();
         unlink($this->fixture);
+        rmdir(dirname($this->fixture));
     }
 
     public function testTransportReadsResponseWithoutDeprecations(): void
@@ -73,6 +75,38 @@ final class CurlHandleLifecycleTest extends TestCase
         (new ReflectionProperty(IPAPI::class, 'accessKey'))->setValue($api, 'fixture');
 
         self::assertFalse($api->QueryIP(basename($this->fixture)));
+    }
+
+    public function testOnlyValidForeignResultsSkipVerification(): void
+    {
+        $api = new IPAPI();
+        (new ReflectionProperty(IPAPI::class, 'baseURL'))->setValue($api, dirname($this->fixtureUrl()) . '/');
+        (new ReflectionProperty(IPAPI::class, 'accessKey'))->setValue($api, 'fixture');
+        foreach (['bad', 'null', '{}', '{"country_code":"?"}', '{"success":false,"country_code":"BE"}'] as $body) {
+            file_put_contents($this->fixture, $body);
+            self::assertTrue($api->CheckIsNetherlands('192.0.2.1'));
+        }
+        file_put_contents($this->fixture, '{"country_code":"BE"}');
+        self::assertFalse($api->CheckIsNetherlands('192.0.2.1'));
+        self::assertTrue($api->CheckIsNetherlands('invalid'));
+    }
+
+    public function testStalledGeolocationRequiresVerificationWithinDeadline(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        try {
+            $api = new IPAPI();
+            $url = 'http://' . stream_socket_get_name($server, false) . '/';
+            (new ReflectionProperty(IPAPI::class, 'baseURL'))->setValue($api, $url);
+            (new ReflectionProperty(IPAPI::class, 'accessKey'))->setValue($api, 'fixture');
+            $start = microtime(true);
+            self::assertTrue($api->CheckIsNetherlands('192.0.2.1'));
+            self::assertLessThan(3.0, microtime(true) - $start);
+            self::assertIsResource(stream_socket_accept($server, 0));
+        } finally {
+            fclose($server);
+        }
     }
 
     private function fixtureUrl(): string

@@ -24,7 +24,7 @@ class IPAPI
 {
     private const string COUNTRY_CODE_NETHERLANDS = "NL";
 
-    private string $baseURL = "http://api.ipstack.com/";
+    private string $baseURL = "https://api.ipstack.com/";
 
     private string $accessKey = BLUEM_STATIC_IPAPI_KEY;
 
@@ -36,20 +36,13 @@ class IPAPI
     {
         $result = $this->QueryIP($ip);
 
-        // if we encountered an error, return true for now
-        if (
-            isset($result['success'])
-            && $result['success'] === false
-        ) {
-            return true;
-        }
-
-        // if we can't check for IP or the response is invalid, return true for now
-        if (empty($result['country_code'])) {
-            return true;
-        }
-
-        return ($result['country_code'] === self::COUNTRY_CODE_NETHERLANDS);
+        // Only a valid foreign result can exempt a customer from verification.
+        $country = $result['country_code'] ?? null;
+        return !is_array($result)
+            || (isset($result['success']) && $result['success'] !== true)
+            || !is_string($country)
+            || !preg_match('/^[A-Z]{2}$/D', $country)
+            || $country === self::COUNTRY_CODE_NETHERLANDS;
     }
 
     /**
@@ -57,33 +50,38 @@ class IPAPI
      */
     public function QueryIP(string $ip = ""): mixed
     {
-        // @todo Add IP datatype with validation
-        if ($ip === "") {
-            // @todo: move this to the ip class
+        if ($ip === '') {
             $ip = $this->GetCurrentIP();
         }
-
-        $call_url = sprintf('%s%s?access_key=%s', $this->baseURL, $ip, $this->accessKey);
-
-        // Initialize CURL:
-        $ch = curl_init(
-            $call_url
-        );
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-
-        // Store the data:
-        $json = curl_exec($ch);
-
-        // Decode JSON response:
-        try {
-            $api_result = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+        if ($ip === '') {
+            return null;
+        }
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
             return false;
         }
 
-        // @todo: make request error handling prettier in the future
+        $ch = curl_init($this->baseURL . $ip . '?access_key=' . rawurlencode($this->accessKey));
+        if (
+            !$ch || !curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT_MS => 500,
+            CURLOPT_TIMEOUT_MS => 1500,
+            CURLOPT_FAILONERROR => true,
+            ])
+        ) {
+            return false;
+        }
 
-        return $api_result;
+        $json = curl_exec($ch);
+        if (!is_string($json)) {
+            return false;
+        }
+
+        try {
+            return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return false;
+        }
     }
 
     /**
