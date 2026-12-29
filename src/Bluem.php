@@ -742,9 +742,16 @@ class Bluem
     public function VerifyIPIsNetherlands(): bool
     {
         try {
-            return (new IPAPI())->CheckIsNetherlands();
+            $api = new IPAPI();
+            $ip = $api->GetCurrentIP();
+            // Checkout can create multiple clients during a single web request.
+            if (PHP_SAPI === 'cli') {
+                return $api->CheckIsNetherlands($ip);
+            }
+            static $decisions = [];
+            return $decisions[$ip] ??= $api->CheckIsNetherlands($ip);
         } catch (Throwable) {
-            return false;
+            return true;
         }
     }
 }
