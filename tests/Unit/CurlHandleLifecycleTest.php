@@ -82,7 +82,11 @@ final class CurlHandleLifecycleTest extends TestCase
         $api = new IPAPI();
         (new ReflectionProperty(IPAPI::class, 'baseURL'))->setValue($api, dirname($this->fixtureUrl()) . '/');
         (new ReflectionProperty(IPAPI::class, 'accessKey'))->setValue($api, 'fixture');
-        foreach (['bad', 'null', '{}', '{"country_code":"?"}', '{"success":false,"country_code":"BE"}'] as $body) {
+        $invalidResponses = [
+            'bad', 'null', '{}', '{"country_code":"?"}', '{"country_code":"XX"}', '{"country_code":"ZZ"}',
+            '{"success":null,"country_code":"BE"}', '{"success":false,"country_code":"BE"}',
+        ];
+        foreach ($invalidResponses as $body) {
             file_put_contents($this->fixture, $body);
             self::assertTrue($api->CheckIsNetherlands('192.0.2.1'));
         }
