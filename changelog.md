@@ -1,6 +1,10 @@
 # Changes per release
 
 ## Major version 2
+### 2.7.9:
+- Use HTTPS for IP geolocation with a 500 ms connection timeout and a 1.5 second total timeout. Reuse the result for the same IP within a web request.
+- Keep identity verification required when geolocation fails or returns an unassigned country code. Only a valid foreign country code exempts a customer under the Netherlands-only filter.
+
 ### 2.7.8:
 - Include an explicitly selected iDIN bank or itsme (`BMIDBEBB`) in identity requests. Validate the BIC when building XML and place the wallet after any additional debtor data as required by EIdentity.xsd. Requests without a selection still omit the wallet.
 - Honor the configured `minAge` when generating an identity age check. The default remains 18. Configured values must be between 1 and 99.
