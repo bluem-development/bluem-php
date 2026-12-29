@@ -650,13 +650,20 @@ $request = $bluem->CreateIdentityRequest(
  ["BirthDateRequest", "AddressRequest"],
  $description,
  $debtorReference,
- $returnURL
+ returnURL: $returnURL
 );
 
+// Optional, only for a brand provisioned for itsme:
+// $request->selectDebtorWallet('BMIDBEBB');
 $response = $bluem->PerformRequest($request);
 ```
 
-Handling the request from then is straightforward.
+For identity requests, omitting the wallet leaves provider selection to Bluem.
+Confirm enabled providers and supported attributes with Bluem for your brand.
+The identity BIC list alone does not establish availability. Through 2.7.7
+explicit identity wallets were omitted during serialization. Set `minAge`
+(1–99, default 18) before constructing the client for an AgeCheckRequest.
+Check the returned threshold and outcome before accepting an age check.
 Please note: save the returned information somewhere in the session or user data store, so you can easily refer to this identity request later. Note: It is recommended to store what request you have executed to know what to do with it later.
 
 ```php

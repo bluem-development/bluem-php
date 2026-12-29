@@ -81,6 +81,34 @@ XML
         $this->assertNotEmpty($this->transport->lastHeaders);
     }
 
+    public function testOptionalIdentityWalletAndMinimumAge(): void
+    {
+        $config = $this->getConfig();
+        $config->minAge = '21';
+        $client = new Bluem($config, $this->transport);
+        $request = $client->CreateIdentityRequest(
+            ['AgeCheckRequest'],
+            'Age',
+            '1234',
+            '20260405095326915',
+            'https://example.org/'
+        );
+        self::assertStringNotContainsString('DebtorWallet', $request->XmlString());
+        foreach (['BMIDBEBB', 'INGBNL2A'] as $bic) {
+            $request->selectDebtorWallet($bic);
+            $xml = new \DOMDocument();
+            self::assertTrue($xml->loadXML($request->XmlString()));
+            self::assertTrue($xml->schemaValidate(__DIR__ . '/../../validation/EIdentity.xsd'));
+            $xpath = new \DOMXPath($xml);
+            self::assertSame($bic, $xpath->evaluate('string(//DebtorWallet/IDIN/BIC)'));
+            self::assertSame('21', $xpath->evaluate('string(//AgeCheckRequest/@ageOrOlder)'));
+        }
+
+        $request->debtorWallet = 'UNKNOWN1';
+        $this->expectException(\Exception::class);
+        $request->XmlString();
+    }
+
     public function testMandateWithException(): void
     {
         $this->expectException(RuntimeException::class);

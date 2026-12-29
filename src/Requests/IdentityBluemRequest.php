@@ -33,11 +33,6 @@ class IdentityBluemRequest extends BluemRequest
 
     protected $xmlInterfaceName = "IdentityInterface";
 
-    /**
-     * @var int
-     */
-    private $minAge;
-
     private readonly string $requestCategory;
 
     private readonly string $description;
@@ -67,16 +62,13 @@ class IdentityBluemRequest extends BluemRequest
         // override specific brand ID
         $this->brandID = isset($config->IDINBrandID) && $config->IDINBrandID !== "" ? $config->IDINBrandID : $config->brandID;
 
+        $this->minage = $config->minAge ?? BLUEM_DEFAULT_MIN_AGE;
         $this->requestCategory = $this->getRequestCategoryElement($requestCategory);
         $this->description     = $this->_sanitizeDescription($description);
         if (empty($debtorReturnURL)) {
             $debtorReturnURL = $config->merchantReturnURLBase;
         }
         $this->debtorReturnURL = $this->appendToUrl($debtorReturnURL, "debtorReference", $this->debtorReference);
-
-        // @todo: make this a configurable setting
-        $this->minAge = $config->minAge ?? BLUEM_DEFAULT_MIN_AGE;
-        // @todo: validate this , also based on XSD
 
         $this->context = new IdentityContext();
         // @todo: decide whether or not to use the context pattern
@@ -193,30 +185,21 @@ class IdentityBluemRequest extends BluemRequest
 
     private function XmlWrapDebtorWalletForPaymentMethod(): string
     {
-        if ($this->context->isIDIN()) {
+        $bic = $this->context->getPaymentDetail('BIC') ?: $this->debtorWallet;
+        if ($bic === null || $bic === '') {
             return '';
         }
 
-        if (empty($this->context->getPaymentDetail('BIC'))) {
-            if (!empty($this->debtorWallet)) {
-                $bic = $this->debtorWallet;
-            } else {
-                $bic = '';
-            }
-        } else {
-            $bic = $this->context->getPaymentDetail('BIC');
+        $this->validateIdentityBic($bic);
+
+        return PHP_EOL . '<DebtorWallet><IDIN><BIC>' . $bic . '</BIC></IDIN></DebtorWallet>' . PHP_EOL;
+    }
+
+    private function validateIdentityBic(mixed $bic): void
+    {
+        if (!in_array($bic, $this->context->getBICCodes(), true)) {
+            throw new Exception("Invalid BIC code given, should be a valid BIC of a supported bank.");
         }
-
-        if (empty($bic)) {
-            return '';
-        }
-
-        $res = PHP_EOL . "<DebtorWallet>" . PHP_EOL;
-        $res .= sprintf('<%s>', $this->context->debtorWalletElementName);
-        $res .= "<BIC>" . $bic . "</BIC>";
-        $res .= sprintf('</%s>', $this->context->debtorWalletElementName) . PHP_EOL;
-
-        return $res . ("</DebtorWallet>" . PHP_EOL);
     }
 
     /**
@@ -230,11 +213,7 @@ class IdentityBluemRequest extends BluemRequest
     #[\Override]
     public function selectDebtorWallet($BIC)
     {
-
-        if (! in_array($BIC, $this->context->getBICCodes())) {
-            throw new Exception("Invalid BIC code given, should be a valid BIC of a supported bank.");
-        }
-
+        $this->validateIdentityBic($BIC);
         $this->debtorWallet = $BIC;
     }
 }

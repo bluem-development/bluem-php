@@ -34,6 +34,8 @@ class BluemConfiguration
 
     public mixed $IDINBrandID;
 
+    public int $minAge = 18;
+
     public mixed $sequenceType;
 
     public mixed $merchantID;
@@ -91,6 +93,13 @@ class BluemConfiguration
         // @todo: if this is required, break. check that
 
         $this->test_accessToken = $validated->test_accessToken ?? null;
+
+        if (isset($validated->minAge)) {
+            if (!preg_match('/^[1-9][0-9]?$/D', (string) $validated->minAge)) {
+                throw new InvalidBluemConfigurationException('Expected a minimum age between 1 and 99.');
+            }
+            $this->minAge = (int) $validated->minAge;
+        }
 
         $this->IDINBrandID = $this->_assumeBrandID("Identity", $this->brandID);
 
