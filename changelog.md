@@ -1,6 +1,11 @@
 # Changes per release
 
 ## Major version 2
+### 2.7.7:
+- Validate the selected bank BIC when generating eMandate XML, including direct wallet and payment detail overrides. This prevents CORE-only Green Mandate BICs from being used for B2B mandates. Bank preselection remains optional.
+- Read the webhook entrance code from the update element and include `MaxAmount` in mandate acceptance reports. Return an empty array when the report is absent.
+- Use PHP's built-in `RuntimeException` for mandate status errors so error handling works without development dependencies.
+
 ### 2.7.6:
 - Security: require `robrichards/xmlseclibs` 5.0.3 or newer within the 5.x series, replacing unsupported 4.x and addressing GHSA-c6f7-963g-57x7 and the empty-HMAC-key issue. `phpseclib/phpseclib` remains at 3.0.60 or newer. The SDK's public webhook API and PHP >=8.3 requirement are unchanged; applications that constrain xmlseclibs to 4.x must update that constraint.
 - PHP 8.5 compatibility: removed deprecated, redundant `curl_close()` calls in the HTTP transport and IPAPI extension, without changing request or response handling.
